@@ -1,0 +1,39 @@
+
+- name: 解压源码
+  shell: bash
+  run: |
+    set -e
+
+    mkdir -p source
+
+    echo "正在查找源码 ZIP..."
+
+    ZIP_FILE=$(find . -maxdepth 3 -type f -iname '*.zip' \
+      ! -path './source/*' | head -n 1)
+
+    if [ -z "$ZIP_FILE" ]; then
+      echo "错误：没有找到源码 ZIP 文件"
+      echo "当前目录文件："
+      find . -maxdepth 3 -type f
+      exit 1
+    fi
+
+    echo "找到源码包：$ZIP_FILE"
+
+    unzip -oq "$ZIP_FILE" -d source
+
+    echo "源码解压完成"
+
+    echo "检查 Gradle 项目..."
+    find source -maxdepth 4 \
+      \( -name settings.gradle -o -name settings.gradle.kts \) \
+      -print
+
+    if ! find source -maxdepth 5 \
+      \( -name settings.gradle -o -name settings.gradle.kts \) \
+      | grep -q .; then
+      echo "错误：解压后没有找到 Gradle 项目配置"
+      exit 1
+    fi
+
+    echo "源码检查通过"
